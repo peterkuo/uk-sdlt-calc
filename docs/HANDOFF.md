@@ -32,4 +32,17 @@ node ..\webapp-kit\tools\stability-smoke.mjs uk-sdlt-calc
 
 ## GitHub 儲存庫與發布狀態
 
-- 待本輪測試與發布完成後更新。
+- **儲存庫**：`https://github.com/peterkuo/uk-sdlt-calc`（Public，分支 `main`）
+- **Pages 正式網址**：`https://peterkuo.github.io/uk-sdlt-calc/`（來源 `main` / `/`）
+- **版本**：`v001 · Beta`（`version.js` 為 `v001`）
+- **公開目錄同步**：已透過 `node tools/publish-app.mjs uk-sdlt-calc --publish --queue` 投遞至 `webApps` 佇列（待 `webApps` 公關窗口批次 `flush`，並附上 `data-region="GB"` 與 `Beta` 標記）。
+- **Local 測試清單**：已透過 `tools/catalog.mjs --add` 登記並執行 `--refresh`。
+
+## 已測項目與結果、實機待測項目
+
+- `node --test tools/verify.mjs`：21/21 PASS（涵蓋 SDLT/LBTT/LTT 級距與邊界、離線單檔、SW 快取隔離、GoatCounter 隱私隔離、18 語系 `directory-names.json`、控件接線）。
+- `node ../webapp-kit/tools/stability-lint.mjs uk-sdlt-calc`：0 error(s), 0 warn(s) PASS。
+- `node ../webapp-kit/tools/stability-smoke.mjs uk-sdlt-calc`：5/5 gates PASS（clean-load、corrupt-storage、desktop/mobile viewports overflow、offline-mode、rapid-clicks）。
+- Headless Edge CDP 實點與幾何驗證（`1280×800` 與 `390×844` + `file://offline.html`）：0 溢出、0 遮擋、0 `console.error`/`pageerror`，完整測通切換轄區、重載還原、Reset + Undo、`?` 說明彈窗與離線單檔計算。
+- `node tools/smoke.mjs --url https://peterkuo.github.io/uk-sdlt-calc/`：PASS（`v001`，`index.html`/`version.js`/`offline.html` 均為 HTTP 200）。
+- **待實機項目**：iPhone / iPad Safari 與 Android Chrome 實機「加入主畫面」安裝及轉正前（移除 `Beta`）5 角色黑盒 Persona QA。
