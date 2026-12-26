@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en" data-region="GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="region" content="GB">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="UK Property Stamp Duty Calculator — instant offline SDLT (England & Northern Ireland), LBTT (Scotland), and LTT (Wales) calculator with band breakdown and surcharges.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="UK Stamp Duty Calculator (SDLT · LBTT · LTT)">
+  <meta property="og:description" content="Calculate England & NI SDLT, Scotland LBTT, and Wales LTT bands including First-Time Buyer relief, additional property surcharge, and non-UK resident surcharge. 100% offline, zero ads.">
+  <title>UK Stamp Duty · SDLT · LBTT · LTT</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./tax-engine.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main data-region="GB">
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr" data-text="appTitle">UK Stamp Duty</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <span class="region-pill" dir="ltr" title="Applicable to United Kingdom property taxes (GB)">GB · 2025/26</span>
+        <button id="help" type="button" aria-label="Help &amp; tax rules" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span>Something went wrong with saved state.</span>
+      <button id="recoverBtn" type="button">Reset saved state</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel inputs-panel" aria-label="Property details">
+        <div class="field-group">
+          <div class="field-label" data-text="nationHeading">Country / Tax Regime</div>
+          <div id="nationGroup" class="segmented" role="radiogroup" aria-label="Country or tax regime">
+            <button id="nationEngland" type="button" class="seg-btn" data-nation="england" role="radio" aria-checked="true">
+              <span class="seg-main">England &amp; NI</span>
+              <span class="seg-sub">SDLT</span>
+            </button>
+            <button id="nationScotland" type="button" class="seg-btn" data-nation="scotland" role="radio" aria-checked="false">
+              <span class="seg-main">Scotland</span>
+              <span class="seg-sub">LBTT</span>
+            </button>
+            <button id="nationWales" type="button" class="seg-btn" data-nation="wales" role="radio" aria-checked="false">
+              <span class="seg-main">Wales</span>
+              <span class="seg-sub">LTT</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="priceInput" data-text="priceLabel">Property purchase price</label>
+          <div class="price-box">
+            <span class="currency-prefix" aria-hidden="true">£</span>
+            <input id="priceInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="350,000" aria-describedby="regimeNote">
+            <button id="clearPrice" type="button" class="clear-btn" aria-label="Clear purchase price">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div class="preset-row" aria-label="Quick price presets">
+            <button id="preset250" type="button" class="chip-btn" data-price="250000">£250k</button>
+            <button id="preset350" type="button" class="chip-btn" data-price="350000">£350k</button>
+            <button id="preset500" type="button" class="chip-btn" data-price="500000">£500k</button>
+            <button id="preset750" type="button" class="chip-btn" data-price="750000">£750k</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label" data-text="buyerHeading">Buyer circumstances</div>
+          <div id="buyerGroup" class="segmented segmented-stack" role="radiogroup" aria-label="Buyer circumstances">
+            <button id="buyerMover" type="button" class="seg-btn" data-buyer="mover" role="radio" aria-checked="true">
+              <span class="seg-main">Home Mover</span>
+              <span class="seg-sub">Only / main home</span>
+            </button>
+            <button id="buyerFtb" type="button" class="seg-btn" data-buyer="ftb" role="radio" aria-checked="false">
+              <span class="seg-main">First-Time Buyer</span>
+              <span id="ftbSub" class="seg-sub">Relief up to £500k</span>
+            </button>
+            <button id="buyerAdditional" type="button" class="seg-btn" data-buyer="additional" role="radio" aria-checked="false">
+              <span class="seg-main">Additional Property</span>
+              <span id="additionalSub" class="seg-sub">+5% surcharge</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <button id="nonResidentToggle" type="button" class="toggle-row" role="switch" aria-checked="false">
+            <span class="toggle-copy">
+              <span class="toggle-title" data-text="nonResLabel">Non-UK resident (+2% surcharge)</span>
+              <span id="nonResHint" class="toggle-hint">Applies to England &amp; Northern Ireland SDLT when price is £40,000 or more.</span>
+            </span>
+            <span id="nonResState" class="switch-pill" aria-hidden="true">Off</span>
+          </button>
+        </div>
+
+        <p id="regimeNote" class="regime-note">HMRC · Rates from 1 April 2025</p>
+      </section>
+
+      <section class="panel result-panel" aria-label="Calculation result">
+        <div class="result-hero">
+          <div class="result-head">
+            <span id="taxTypeLabel" class="result-kicker">Estimated SDLT</span>
+            <span id="reliefBadge" class="status-badge" hidden></span>
+          </div>
+          <output id="totalTax" class="hero-amount" for="priceInput" dir="ltr">£7,500</output>
+          <div class="metrics-strip">
+            <div class="metric-cell">
+              <span class="metric-label">Effective rate</span>
+              <strong id="effectiveRate" class="metric-value" dir="ltr">2.14%</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Top marginal rate</span>
+              <strong id="marginalRate" class="metric-value" dir="ltr">5%</strong>
+            </div>
+            <div class="metric-cell">
+              <span id="thirdMetricLabel" class="metric-label">Total incl. tax</span>
+              <strong id="thirdMetricValue" class="metric-value" dir="ltr">£357,500</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="notices" class="notices" aria-live="polite"></div>
+
+        <div class="breakdown-wrap">
+          <h2 class="section-title" data-text="breakdownTitle">Tax band breakdown</h2>
+          <div class="table-scroll">
+            <table class="band-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-text="colBand">Price band</th>
+                  <th scope="col" class="num" data-text="colSlice">Taxable slice</th>
+                  <th scope="col" class="num" data-text="colRate">Rate</th>
+                  <th scope="col" class="num" data-text="colTax">Tax</th>
+                </tr>
+              </thead>
+              <tbody id="breakdownBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="shareResult" type="button" class="btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-text="shareSummary">Share</span>
+          </button>
+          <button id="copySummary" type="button" class="btn-secondary">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <span data-text="copySummary">Copy summary</span>
+          </button>
+          <button id="resetBtn" type="button" class="btn-quiet" data-text="resetDefaults">Reset</button>
+        </div>
+
+        <p class="disclaimer" data-text="disclaimerShort">For local estimation only — not formal legal, tax, or conveyancing advice. 100% client-side; zero data leaves your device.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-header">
+      <h2 id="guide" data-text="help">Help &amp; tax rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="helpIntroTitle">Scope &amp; UK tax sources (GB)</h3>
+      <p>Designed specifically for residential property purchases in the <strong>United Kingdom (GB)</strong>: <strong>England &amp; Northern Ireland (SDLT)</strong> from <strong>1 April 2025</strong>, <strong>Scotland (LBTT)</strong> for <strong>2025/26</strong> (including 8% ADS from 5 December 2024), and <strong>Wales (LTT)</strong> for <strong>2025/26</strong> (including higher residential rates from 11 December 2024).</p>
+      <p>All calculations run <strong>100% locally</strong> in your browser with <strong>zero broker ads or data uploads</strong>. Check the <strong>Tax band breakdown</strong> for slice-by-slice calculations, <strong>First-Time Buyer cliff-edge alerts</strong> (over £500,000 in England &amp; NI), and <strong>£40,000 surcharge thresholds</strong>.</p>
+      <p><strong>Important:</strong> Results are <strong>for local estimation only</strong> and do not constitute formal legal, tax, or financial advice. Complex transactions (shared ownership, linked purchases, corporate buyers, mixed-use, or multiple dwellings) may require specialist conveyancing advice.</p>
+      <p>Use <strong>Share</strong> or <strong>Copy summary</strong> on the main screen to save or send a readable tax breakdown along with a direct link to the same scenario.</p>
+    </section>
+
+    <!-- web:install -->
+    <section class="help-section">
+      <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+      <p data-text="browserUpdates"></p>
+      <span id="updateStatus" role="status"></span>
+      <a id="offline" href="./offline.html" download="uk-sdlt-calc.html">
+        <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+      </a>
+      <p data-text="downloadHelp"></p>
+      <details id="versions">
+        <summary data-text="pastTitle">Version history</summary>
+        <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+        <p data-text="pastHint"></p>
+        <p id="versionNotice" role="status" hidden></p>
+        <ul id="pastVersions"></ul>
+        <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+      </details>
+      <h3>iPhone / iPad</h3>
+      <p data-text="installApple"></p>
+      <h3>Android</h3>
+      <p data-text="installAndroid"></p>
+    </section>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=uk-sdlt-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="directoryLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other tools by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
