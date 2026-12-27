@@ -34,7 +34,7 @@
 - `2026-12-26`｜**`tools/history.mjs` 與 `tools/verify.mjs` 雙白名單**｜同時放行 `#feedback` 與 R042 `#directoryLink` 兩個 `https://peterkuo.github.io/webApps/` 連結，讓 `offline.html` 與日後歷史封存同時符合 R042 與零外部依賴驗證。
 
 ### 踩坑與解法
-- （暫無）
+- `2026-12-27`｜**`display: grid` 單欄 + `<input>` 內稟寬度撐爆手機版面（R157 實證）**：`.field-group` 未明確宣告 `grid-template-columns: minmax(0, 1fr)` 且 `#priceInput`（`1.45rem` 等寬、`flex: 1 1 auto`、預設 `size=20`）的內稟寬度達 `328px`，會讓 `.price-box` 膨脹至 `417px` 並連帶拖爆同欄的 `.preset-row`，導致 390px 手機出現 `scrollWidth=448` 與 `£750k` 遭裁切。解：`.field-group` 加 `grid-template-columns: minmax(0, 1fr)`、`.price-box` 加 `width: 100%; min-width: 0`、`#priceInput` 加 `size="1"` 與 `width: 0; flex: 1 1 0%; min-width: 0`。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-26`｜**不做房貸／地產商聯播網導流或動態利率 API 抓取**｜違背零上傳、純靜態離線與零仲介廣告憲法。

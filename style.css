@@ -29,6 +29,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -172,6 +173,7 @@ button:active { filter: brightness(0.92); }
 
 .field-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }
@@ -243,6 +245,8 @@ button:active { filter: brightness(0.92); }
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  min-width: 0;
   background: var(--bg);
   border: 1.5px solid var(--line);
   border-radius: var(--radius);
@@ -263,7 +267,8 @@ button:active { filter: brightness(0.92); }
 }
 
 #priceInput {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  width: 0;
   min-width: 0;
   border: 0;
   background: transparent;
@@ -294,11 +299,13 @@ button:active { filter: brightness(0.92); }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
+  min-width: 0;
 }
 
 .chip-btn {
-  min-height: 40px;
-  padding: 6px 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
   font-size: 0.88rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -696,9 +703,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .toast-undo {
   pointer-events: auto;
-  min-height: 36px;
+  min-height: 44px;
   min-width: 56px;
-  padding: 4px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
