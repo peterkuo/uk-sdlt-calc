@@ -905,6 +905,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     <p data-text="fixedVersion"></p>
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=uk-sdlt-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
@@ -939,7 +940,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" type="button" class="toast-undo" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1002,7 +1003,8 @@ const messages = {
     "helpIntroBody": "Designed specifically for residential property purchases in the **United Kingdom (GB)**: **England & Northern Ireland (SDLT)** from **1 April 2025**, **Scotland (LBTT)** for **2025/26** (including 8% ADS from 5 December 2024), and **Wales (LTT)** for **2025/26** (including higher residential rates from 11 December 2024).",
     "helpRulesBody": "All calculations run **100% locally** in your browser with **zero broker ads or data uploads**. Check the **Tax band breakdown** for slice-by-slice calculations, **First-Time Buyer cliff-edge alerts** (over £500,000 in England & NI), and **£40,000 surcharge thresholds**.",
     "helpDisclaimerBody": "**Important:** Results are **for local estimation only** and do not constitute formal legal, tax, or financial advice. Complex transactions (shared ownership, linked purchases, corporate buyers, mixed-use, or multiple dwellings) may require specialist conveyancing advice.",
-    "helpLinkBody": "Use **Share** or **Copy summary** on the main screen to save or send a readable tax breakdown along with a direct link to the same scenario."
+    "helpLinkBody": "Use **Share** or **Copy summary** on the main screen to save or send a readable tax breakdown along with a direct link to the same scenario.",
+    "shareApp": "Share this app"
   }
 };
 
@@ -1765,6 +1767,20 @@ translateStatic();
 state = loadInitialState();
 priceInput.value = formatInputPrice(state.price);
 render();
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>
