@@ -58,7 +58,13 @@ const messages = {
     "helpIntroBody": "Designed specifically for residential property purchases in the **United Kingdom (GB)**: **England & Northern Ireland (SDLT)** from **1 April 2025**, **Scotland (LBTT)** for **2025/26** (including 8% ADS from 5 December 2024), and **Wales (LTT)** for **2025/26** (including higher residential rates from 11 December 2024).",
     "helpRulesBody": "All calculations run **100% locally** in your browser with **zero broker ads or data uploads**. Check the **Tax band breakdown** for slice-by-slice calculations, **First-Time Buyer cliff-edge alerts** (over £500,000 in England & NI), and **£40,000 surcharge thresholds**.",
     "helpDisclaimerBody": "**Important:** Results are **for local estimation only** and do not constitute formal legal, tax, or financial advice. Complex transactions (shared ownership, linked purchases, corporate buyers, mixed-use, or multiple dwellings) may require specialist conveyancing advice.",
-    "helpLinkBody": "Use **Share** or **Copy summary** on the main screen to save or send a readable tax breakdown along with a direct link to the same scenario."
+    "helpLinkBody": "Use **Share** or **Copy summary** on the main screen to save or send a readable tax breakdown along with a direct link to the same scenario.",
+    "shareApp": "Share this app",
+    "priceErrorEmpty": "Enter a property price (£0 or more) to calculate.",
+    "priceErrorNegative": "Property price cannot be negative. Enter £0 or more.",
+    "priceErrorInvalid": "Enter a valid GBP amount (digits, optional commas, up to 2 decimal places).",
+    "priceErrorRange": "Property price must be between £0 and £100,000,000.",
+    "lawReviewBanner": "Scheduled tax-rate review checkpoint passed (1 Apr 2027). Confirm current official HMRC / Revenue Scotland / WRA rates before relying on this estimate."
   }
 };
 

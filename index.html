@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./tax-engine.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -46,6 +48,10 @@
       <button id="recoverBtn" type="button">Reset saved state</button>
     </div>
 
+    <div id="lawReviewBanner" class="law-review-banner" role="status" hidden data-text="lawReviewBanner">
+      Scheduled tax-rate review checkpoint passed (1 Apr 2027). Confirm current official HMRC / Revenue Scotland / WRA rates before relying on this estimate.
+    </div>
+
     <div class="workspace">
       <section class="panel inputs-panel" aria-label="Property details">
         <div class="field-group">
@@ -68,13 +74,14 @@
 
         <div class="field-group">
           <label class="field-label" for="priceInput" data-text="priceLabel">Property purchase price</label>
-          <div class="price-box">
+          <div id="priceBox" class="price-box">
             <span class="currency-prefix" aria-hidden="true">£</span>
-            <input id="priceInput" type="text" inputmode="decimal" size="1" autocomplete="off" spellcheck="false" value="350,000" aria-describedby="regimeNote">
+            <input id="priceInput" type="text" inputmode="decimal" size="1" autocomplete="off" spellcheck="false" value="350,000" aria-describedby="regimeNote priceError">
             <button id="clearPrice" type="button" class="clear-btn" aria-label="Clear purchase price">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
           </div>
+          <p id="priceError" class="field-error" role="alert" hidden></p>
           <div class="preset-row" aria-label="Quick price presets">
             <button id="preset250" type="button" class="chip-btn" data-price="250000">£250k</button>
             <button id="preset350" type="button" class="chip-btn" data-price="350000">£350k</button>
@@ -212,10 +219,11 @@
     <!-- /web:install -->
 
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=uk-sdlt-calc&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a id="directoryLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other tools by TaiOne ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Explore other tools by TaiOne ↗</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>

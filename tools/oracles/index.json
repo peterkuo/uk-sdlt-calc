@@ -1,0 +1,865 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "uk-sdlt-calc",
+  "cases": [
+    {
+      "id": "SDLT-SPOT-1-STD-250K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025",
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "250000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxGbp": "2500",
+        "totalTaxPence": "250000",
+        "marginalRateBps": "200"
+      },
+      "derivation": [
+        "125,000 * 0% + 125,000 * 2% = £2,500"
+      ]
+    },
+    {
+      "id": "SDLT-SPOT-2-STD-400K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025",
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "400000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxGbp": "10000",
+        "totalTaxPence": "1000000",
+        "marginalRateBps": "500"
+      },
+      "derivation": [
+        "2,500 + (400,000 - 250,000) * 5% = 2,500 + 7,500 = £10,000"
+      ]
+    },
+    {
+      "id": "SDLT-SPOT-3-FTB-400K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "400000.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxGbp": "5000",
+        "totalTaxPence": "500000",
+        "ftbSavingPence": "500000",
+        "ftbApplied": true
+      },
+      "derivation": [
+        "FTB <= £500k: 300,000 * 0% + 100,000 * 5% = £5,000; saving vs standard £10,000 = £5,000"
+      ]
+    },
+    {
+      "id": "SDLT-SPOT-4-FTB-550K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "550000.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxGbp": "17500",
+        "totalTaxPence": "1750000",
+        "ftbApplied": false,
+        "ftbCliffExceeded": true,
+        "ftbSavingPence": "0"
+      },
+      "derivation": [
+        "£550k > £500k cliff -> standard SDLT: 2,500 + 300,000 * 5% = £17,500"
+      ]
+    },
+    {
+      "id": "SDLT-SPOT-5-ADD-300K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-ADD-2025",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "300000.00",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxGbp": "20000",
+        "totalTaxPence": "2000000",
+        "additionalApplied": true,
+        "marginalRateBps": "1000"
+      },
+      "derivation": [
+        "125,000 * 5% + 125,000 * 7% + 50,000 * 10% = 6,250 + 8,750 + 5,000 = £20,000"
+      ]
+    },
+    {
+      "id": "SDLT-STD-ZERO-125K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "125000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "0",
+        "marginalRateBps": "0"
+      },
+      "derivation": [
+        "All £125,000 lies inside 0% nil-rate band"
+      ]
+    },
+    {
+      "id": "SDLT-STD-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "350000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "750000",
+        "totalCostPence": "35750000",
+        "effectiveRateBps": "214"
+      },
+      "derivation": [
+        "2,500 + 100,000 * 5% = £7,500; 7,500 / 350,000 = 2.1428% -> 214 bps"
+      ]
+    },
+    {
+      "id": "SDLT-STD-1M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "1000000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "4375000",
+        "marginalRateBps": "1000"
+      },
+      "derivation": [
+        "2,500 + 675,000 * 5% + 75,000 * 10% = 2,500 + 33,750 + 7,500 = £43,750"
+      ]
+    },
+    {
+      "id": "SDLT-STD-2M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "2000000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "15375000",
+        "marginalRateBps": "1200"
+      },
+      "derivation": [
+        "36,250 + 575,000 * 10% + 500,000 * 12% = 36,250 + 57,500 + 60,000 = £153,750"
+      ]
+    },
+    {
+      "id": "SDLT-FTB-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "350000.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "250000",
+        "ftbSavingPence": "500000",
+        "ftbApplied": true
+      },
+      "derivation": [
+        "50,000 * 5% = £2,500 vs standard £7,500 -> saving £5,000"
+      ]
+    },
+    {
+      "id": "SDLT-FTB-500K-EXACT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "500000.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "1000000",
+        "ftbSavingPence": "500000",
+        "ftbApplied": true,
+        "ftbCliffExceeded": false
+      },
+      "derivation": [
+        "200,000 * 5% = £10,000 vs standard £15,000 -> saving £5,000"
+      ]
+    },
+    {
+      "id": "SDLT-FTB-CLIFF-500001",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "500001.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "1500000",
+        "ftbApplied": false,
+        "ftbCliffExceeded": true
+      },
+      "derivation": [
+        "Reverts to standard: 2,500 + 250,001 * 5% = 15,000.05 -> floor to £15,000"
+      ]
+    },
+    {
+      "id": "SDLT-FLOOR-ROUNDING-NOT-HALFUP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-SDLT-FLOOR-POUND"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "125049.99",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "0",
+        "rawTotalPence": "100"
+      },
+      "derivation": [
+        "49.99 * 2% = £0.9998 -> rounded down to £0 (proves floor happens before penny rounding!)"
+      ]
+    },
+    {
+      "id": "SDLT-UNDER-40K-EXEMPT-39999",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-ADD-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "39999.00",
+        "buyerType": "additional",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "0",
+        "under40kExempt": true,
+        "additionalApplied": false,
+        "nonResidentApplied": false
+      },
+      "derivation": [
+        "Price < £40,000 exempts +5% additional and +2% non-UK resident surcharges"
+      ]
+    },
+    {
+      "id": "SDLT-AT-40K-SURCHARGE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-ADD-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "40000.00",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "200000",
+        "under40kExempt": false,
+        "additionalApplied": true
+      },
+      "derivation": [
+        "£40,000 * 5% = £2,000"
+      ]
+    },
+    {
+      "id": "SDLT-ADD-NONRES-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-ADD-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "350000.00",
+        "buyerType": "additional",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "3200000",
+        "marginalRateBps": "1200",
+        "additionalApplied": true,
+        "nonResidentApplied": true
+      },
+      "derivation": [
+        "125k*7% + 125k*9% + 100k*12% = 8,750 + 11,250 + 12,000 = £32,000"
+      ]
+    },
+    {
+      "id": "SDLT-FTB-NONRES-350K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-FTB-2025"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "350000.00",
+        "buyerType": "ftb",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "950000",
+        "ftbSavingPence": "500000",
+        "nonResidentApplied": true
+      },
+      "derivation": [
+        "300k*2% + 50k*7% = 6,000 + 3,500 = £9,500; standard+2% = £14,500 -> saving £5,000"
+      ]
+    },
+    {
+      "id": "LBTT-STD-250K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "Revenue-Scotland-LBTT-2025-26"
+      ],
+      "input": {
+        "nation": "scotland",
+        "price": "250000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "210000",
+        "marginalRateBps": "200"
+      },
+      "derivation": [
+        "105,000 * 2% = £2,100"
+      ]
+    },
+    {
+      "id": "LBTT-FTB-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "Revenue-Scotland-LBTT-2025-26"
+      ],
+      "input": {
+        "nation": "scotland",
+        "price": "350000.00",
+        "buyerType": "ftb",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "775000",
+        "ftbSavingPence": "60000",
+        "ftbApplied": true
+      },
+      "derivation": [
+        "Standard LBTT = 2,100 + 3,750 + 2,500 = £8,350; FTB 0% up to £175k saves 30,000 * 2% = £600 -> £7,750"
+      ]
+    },
+    {
+      "id": "LBTT-ADD-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "Revenue-Scotland-ADS-8pct-2024-12-05"
+      ],
+      "input": {
+        "nation": "scotland",
+        "price": "350000.00",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "3635000",
+        "scoAdsPence": "2800000",
+        "marginalRateBps": "1800",
+        "additionalApplied": true
+      },
+      "derivation": [
+        "LBTT £8,350 + 8% ADS (£28,000) = £36,350; marginal 10% + 8% = 18%"
+      ]
+    },
+    {
+      "id": "LBTT-ADS-UNDER-40K-EXEMPT",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "Revenue-Scotland-ADS-8pct-2024-12-05"
+      ],
+      "input": {
+        "nation": "scotland",
+        "price": "39999.00",
+        "buyerType": "additional",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "0",
+        "under40kExempt": true,
+        "nonResEnglandOnly": true
+      },
+      "derivation": [
+        "Under £40k ADS exempt; non-UK resident surcharge applies to England/NI only"
+      ]
+    },
+    {
+      "id": "LTT-MAIN-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-2025-26"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "350000.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "750000",
+        "marginalRateBps": "600"
+      },
+      "derivation": [
+        "(350,000 - 225,000) * 6% = £7,500"
+      ]
+    },
+    {
+      "id": "LTT-PENNY-225001",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-Exact-Penny"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "225001.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "6",
+        "totalTaxGbp": "0"
+      },
+      "derivation": [
+        "Wales LTT does not round down: £1 * 6% = £0.06 (6 pence)"
+      ]
+    },
+    {
+      "id": "LTT-FTB-NO-RELIEF",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-2025-26"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "350000.00",
+        "buyerType": "ftb",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "750000",
+        "walesNoFtb": true,
+        "nonResEnglandOnly": true,
+        "ftbApplied": false
+      },
+      "derivation": [
+        "Wales has no separate FTB relief and does not charge the 2% non-UK resident surcharge"
+      ]
+    },
+    {
+      "id": "LTT-ADD-350K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-Higher-2024-12-11"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "350000.00",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "2495000",
+        "marginalRateBps": "1000",
+        "additionalApplied": true
+      },
+      "derivation": [
+        "180k*5% + 70k*8.5% + 100k*10% = 9,000 + 5,950 + 10,000 = £24,950"
+      ]
+    },
+    {
+      "id": "SDLT-FLOAT-10M-NONRES",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-2025",
+        "shadow-differential-2027-01-01"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "10000000.00",
+        "buyerType": "mover",
+        "nonUkResident": true
+      },
+      "expected": {
+        "totalTaxPence": "131375000",
+        "totalTaxGbp": "1313750",
+        "marginalRateBps": "1400"
+      },
+      "derivation": [
+        "125k*2% + 125k*4% + 675k*7% + 575k*12% + 8,500k*14% = 2,500+5,000+47,250+69,000+1,190,000 = £1,313,750 exact (legacy float floored £1,313,749)"
+      ]
+    },
+    {
+      "id": "SDLT-FLOAT-10M-ADD",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "HMRC-GOV.UK-SDLT-ADD-2025",
+        "shadow-differential-2027-01-01"
+      ],
+      "input": {
+        "nation": "england",
+        "price": "10000000.00",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "161375000",
+        "totalTaxGbp": "1613750",
+        "marginalRateBps": "1700"
+      },
+      "derivation": [
+        "125k*5% + 125k*7% + 675k*10% + 575k*15% + 8,500k*17% = 6,250+8,750+67,500+86,250+1,445,000 = £1,613,750 exact (legacy float floored £1,613,749)"
+      ]
+    },
+    {
+      "id": "LTT-FLOAT-707077-HALFUP",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-Exact-Penny",
+        "shadow-differential-2027-01-01"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "707077.00",
+        "buyerType": "mover",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "3353078",
+        "marginalRateBps": "750"
+      },
+      "derivation": [
+        "175,000*6% + 307,077*7.5% = 10,500 + 23,030.775 = £33,530.775 -> HALF_UP £33,530.78 (legacy float gave £33,530.77)"
+      ]
+    },
+    {
+      "id": "LTT-FLOAT-1217234-90-ADD",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "uk-property-tax-2025-2026",
+      "sourceRefs": [
+        "WRA-LTT-Higher-2024-12-11",
+        "shadow-differential-2027-01-01"
+      ],
+      "input": {
+        "nation": "wales",
+        "price": "1217234.90",
+        "buyerType": "additional",
+        "nonUkResident": false
+      },
+      "expected": {
+        "totalTaxPence": "14378524",
+        "marginalRateBps": "1500"
+      },
+      "derivation": [
+        "9,000 + 5,950 + 15,000 + 43,750 + 467,234.90*15% = 73,700 + 70,085.235 = £143,785.235 -> HALF_UP £143,785.24 (legacy float gave £143,785.23)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "UK-SDLT-AMOUNT-001: Non-negative GBP up to £100,000,000.00 with UK comma grouping and strict rejection of negative/malformed entries",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "10000000000",
+      "grouped": [
+        "350,000",
+        35000000
+      ],
+      "extra": [
+        [
+          "350,000.50",
+          35000050
+        ],
+        [
+          "-350000",
+          null
+        ],
+        [
+          "−350000",
+          null
+        ],
+        [
+          "350000.123",
+          null
+        ],
+        [
+          "12,34",
+          null
+        ],
+        [
+          "100000000.00",
+          10000000000
+        ],
+        [
+          "100000000.01",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "priceField": {
+        "basis": "UK-SDLT-FIELD-PRICE-001: Reject empty, negative, over-max or malformed GBP values and retract totalTaxPence",
+        "field": "price",
+        "outputId": "totalTaxPence",
+        "valid": [
+          "350000.00",
+          750000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-350000",
+            null
+          ],
+          [
+            "−350000",
+            null
+          ],
+          [
+            "abc",
+            null
+          ],
+          [
+            "350000.123",
+            null
+          ],
+          [
+            "100000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "350,000",
+            750000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "sdltFtbCliff500k": {
+        "basis": "UK-SDLT-FTB-CLIFF-500K: England & NI FTB relief lost above £500,000",
+        "field": "price",
+        "outputId": "totalTaxPence",
+        "before": [
+          {
+            "nation": "england",
+            "buyerType": "ftb",
+            "price": "500000.00"
+          },
+          1000000
+        ],
+        "at": [
+          {
+            "nation": "england",
+            "buyerType": "ftb",
+            "price": "500001.00"
+          },
+          1500000
+        ],
+        "after": [
+          {
+            "nation": "england",
+            "buyerType": "ftb",
+            "price": "550000.00"
+          },
+          1750000
+        ]
+      },
+      "surchargeThreshold40k": {
+        "basis": "UK-SDLT-SURCHARGE-40K: Additional property +5% surcharge starts at £40,000",
+        "field": "price",
+        "outputId": "totalTaxPence",
+        "before": [
+          {
+            "nation": "england",
+            "buyerType": "additional",
+            "price": "39999.00"
+          },
+          0
+        ],
+        "at": [
+          {
+            "nation": "england",
+            "buyerType": "additional",
+            "price": "40000.00"
+          },
+          200000
+        ],
+        "after": [
+          {
+            "nation": "england",
+            "buyerType": "additional",
+            "price": "40001.00"
+          },
+          200000
+        ]
+      },
+      "walesPennyPrecision": {
+        "basis": "UK-LTT-PENNY-225K: Wales LTT keeps exact pence above £225,000",
+        "field": "price",
+        "outputId": "totalTaxPence",
+        "before": [
+          {
+            "nation": "wales",
+            "buyerType": "mover",
+            "price": "225000.00"
+          },
+          0
+        ],
+        "at": [
+          {
+            "nation": "wales",
+            "buyerType": "mover",
+            "price": "225001.00"
+          },
+          6
+        ],
+        "after": [
+          {
+            "nation": "wales",
+            "buyerType": "mover",
+            "price": "225002.00"
+          },
+          12
+        ]
+      }
+    }
+  }
+}

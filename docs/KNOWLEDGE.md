@@ -1,6 +1,6 @@
 # uk-sdlt-calc 專案知識庫
 
-> 最後壓縮日期：2026-12-26
+> 最後壓縮日期：2027-01-01
 > 本檔為 `uk-sdlt-calc` 專案專屬知識（壓縮後建議 ≤ 150 行）。完整規則見 `../../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -30,11 +30,14 @@
 ## ⭐ 第三層：核心決策與踩坑解法（按重要度排序）
 
 ### 關鍵決策
-- `2026-12-26`｜**純模組化 `tax-engine.js` 同時供瀏覽器與 Node 單測載入**｜免建置工具同時覆蓋 3 轄區全級距邊界測試，且 `offline.mjs` 自動內聯打包不遺漏。
-- `2026-12-26`｜**`tools/history.mjs` 與 `tools/verify.mjs` 雙白名單**｜同時放行 `#feedback` 與 R042 `#directoryLink` 兩個 `https://peterkuo.github.io/webApps/` 連結，讓 `offline.html` 與日後歷史封存同時符合 R042 與零外部依賴驗證。
+- `2027-01-01`｜**A 軌同位取代改採 `calculator-kit` BigInt DAG 單一真相引擎（`v004 · Beta`）**：以便士 × 10,000（`£1 = 1,000,000` scaled units）作為內部整數運算單位，SDLT/LBTT 與蘇格蘭 ADS 合併後一次 `FLOOR` 至整數英鎊，Wales LTT 最後 `HALF_UP` 至便士。`tax-engine.js` 退居輕薄轉接層並導出標準 `LAW_META`／`isLawReviewDue`（`reviewDue: 2027-04-01`）。
+- `2026-12-26`｜**`tools/history.mjs` 與 `tools/verify.mjs` 雙白名單**：同時放行 `#feedback` 與 R042/R197 `#moreApps`（及舊 `#directoryLink`）的 `https://peterkuo.github.io/webApps/` 連結，讓 `offline.html` 與歷史封存同時符合零外部依賴驗證。
 
 ### 踩坑與解法
-- `2026-12-27`｜**`display: grid` 單欄 + `<input>` 內稟寬度撐爆手機版面（R157 實證）**：`.field-group` 未明確宣告 `grid-template-columns: minmax(0, 1fr)` 且 `#priceInput`（`1.45rem` 等寬、`flex: 1 1 auto`、預設 `size=20`）的內稟寬度達 `328px`，會讓 `.price-box` 膨脹至 `417px` 並連帶拖爆同欄的 `.preset-row`，導致 390px 手機出現 `scrollWidth=448` 與 `£750k` 遭裁切。解：`.field-group` 加 `grid-template-columns: minmax(0, 1fr)`、`.price-box` 加 `width: 100%; min-width: 0`、`#priceInput` 加 `size="1"` 與 `width: 0; flex: 1 1 0%; min-width: 0`。
+- `2027-01-01`｜**舊浮點引擎 £10M+ 與 Wales `.xx5` 捨入誤差（三方對拍抓出 15 筆 `corrected`）**：舊 `tax-engine.js` 因 JS `0.12 + 0.02`、`0.05 + 0.02` 浮點尾差導致 £10M 非居民/追加 SDLT `Math.floor` 少算 £1（£1,313,749 vs £1,313,750；£1,613,749 vs £1,613,750），且 Wales LTT £707,077.00 與 £1,217,234.90 少進位 1 便士（`33530.774999999994`）。換代為 BigInt 精確比例後根治並固化 4 筆回歸 Oracle。
+- `2027-01-01`｜**負價離焦自動變正（`UK-SDLT-CALC-P1-001`）**：舊 `parsePriceText` 先用正規表達式刪光非數字字元導致負號蒸發。改用 `CalculatorKit.parseStrictInputNumber`（`signed: false`），非法/空值/負價/超上限一律撤回輸出（`—`）、停用 Share/Copy、離焦不改寫原草稿，並同步修復輸入 `0` 離焦誤清空問題。
+- `2027-01-01`｜**`origin/main` 分支分叉整併提醒**：`origin/main` 已含 `ab0ba95`（`#helpShareApp`）與 `dfc0078`（`v003` + `history/v002.html`），與本機 `eb9df6d`（`docs/LAW-SPEC.md`）分叉；同位取代時須完整保留 `#helpShareApp`、`docs/LAW-SPEC.md` 與 `history/v002.html`，以正常 merge commit 推進至 `v004`。
+- `2026-12-27`｜**`display: grid` 單欄 + `<input>` 內稟寬度撐爆手機版面（R157 實證）**：`.field-group` 加 `grid-template-columns: minmax(0, 1fr)`、`.price-box` 加 `width: 100%; min-width: 0`、`#priceInput` 加 `size="1"` 與 `width: 0; flex: 1 1 0%; min-width: 0`。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - `2026-12-26`｜**不做房貸／地產商聯播網導流或動態利率 API 抓取**｜違背零上傳、純靜態離線與零仲介廣告憲法。

@@ -14,11 +14,15 @@ const toast = el('toast');
 const toastText = el('toastText');
 const toastUndo = el('toastUndo');
 const priceInput = el('priceInput');
+const priceBox = el('priceBox');
+const priceErrorEl = el('priceError');
 const errorBanner = el('errorBanner');
+const lawReviewBanner = el('lawReviewBanner');
 
 let toastTimer = 0;
 let undoSnapshot = null;
 let state = { ...DEFAULTS };
+let activePriceError = null; // null | 'empty' | 'negative' | 'invalid' | 'range'
 
 function showErrorRecovery() {
   if (errorBanner) errorBanner.hidden = false;
@@ -61,6 +65,7 @@ toastUndo.onclick = () => {
   if (!undoSnapshot) return;
   const restored = { ...undoSnapshot };
   hideToast();
+  activePriceError = null;
   applyState(restored, { syncInput: true, save: true });
   showToast(messages.en.undoneToast);
 };
@@ -75,7 +80,8 @@ function formatGBP(amount, forceDecimals = false) {
 }
 
 function formatInputPrice(num) {
-  if (!num || num <= 0) return '';
+  if (!Number.isFinite(num) || num < 0) return '';
+  if (num === 0) return '0';
   const hasPence = Math.abs(num - Math.round(num)) > 0.001;
   return num.toLocaleString('en-GB', {
     minimumFractionDigits: 0,
@@ -83,31 +89,39 @@ function formatInputPrice(num) {
   });
 }
 
-function parsePriceText(raw) {
-  const cleaned = String(raw || '').replace(/[^0-9.]/g, '');
-  if (!cleaned) return 0;
-  const parts = cleaned.split('.');
-  const normalized = parts.length > 1 ? parts[0] + '.' + parts.slice(1).join('').slice(0, 2) : parts[0];
-  const val = Number(normalized);
-  if (!Number.isFinite(val) || val < 0) return 0;
-  return Math.min(val, window.UKStampDuty.MAX_PRICE);
-}
-
 function formatRate(rateFraction) {
   const pct = rateFraction * 100;
-  return Number.isInteger(Math.round(pct * 10) / 10) && Math.abs(pct - Math.round(pct)) < 0.001
+  return Math.abs(pct - Math.round(pct)) < 0.001
     ? `${Math.round(pct)}%`
     : `${pct.toFixed(1)}%`;
+}
+
+function classifyPriceError(parsed) {
+  if (parsed.ok) return null;
+  if (parsed.status === 'missing' || parsed.reason === 'empty') return 'empty';
+  if (parsed.reason === 'negative-not-allowed' || parsed.reason === 'bare-sign') return 'negative';
+  if (parsed.status === 'outOfRange' || parsed.reason === 'above-max' || parsed.reason === 'below-min') return 'range';
+  if (parsed.reason === 'forbidden-symbol' && /[－−-]/.test(String(priceInput?.value || ''))) return 'negative';
+  return 'invalid';
+}
+
+function priceErrorMessage(code) {
+  const t = messages.en;
+  if (code === 'empty') return t.priceErrorEmpty;
+  if (code === 'negative') return t.priceErrorNegative;
+  if (code === 'range') return t.priceErrorRange;
+  return t.priceErrorInvalid;
 }
 
 function sanitizeState(raw) {
   if (!raw || typeof raw !== 'object') return { ...DEFAULTS };
   const nation = ['england', 'scotland', 'wales'].includes(raw.nation) ? raw.nation : DEFAULTS.nation;
   const buyerType = ['mover', 'ftb', 'additional'].includes(raw.buyerType) ? raw.buyerType : DEFAULTS.buyerType;
-  const priceNum = Number(raw.price);
-  const price = Number.isFinite(priceNum) && priceNum >= 0
-    ? Math.min(Math.round(priceNum * 100) / 100, window.UKStampDuty.MAX_PRICE)
-    : DEFAULTS.price;
+  let price = DEFAULTS.price;
+  if (raw.price !== undefined && raw.price !== null && raw.price !== '') {
+    const parsed = window.UKStampDuty.parsePriceStrict(raw.price);
+    if (parsed.ok) price = parsed.value;
+  }
   return {
     nation,
     price,
@@ -130,19 +144,36 @@ function loadInitialState() {
   if (hash) {
     const params = new URLSearchParams(hash);
     if (params.has('nation') || params.has('price') || params.has('buyer') || params.has('nonresident')) {
-      return sanitizeState({
+      const base = sanitizeState({
         nation: params.get('nation'),
-        price: params.has('price') ? Number(params.get('price')) : DEFAULTS.price,
         buyerType: params.get('buyer'),
         nonUkResident: params.get('nonresident') === '1' || params.get('nonresident') === 'true'
       });
+      if (params.has('price')) {
+        const rawPrice = params.get('price') ?? '';
+        const parsed = window.UKStampDuty.parsePriceStrict(rawPrice);
+        if (parsed.ok) {
+          return { state: { ...base, price: parsed.value }, draftText: formatInputPrice(parsed.value), errorCode: null };
+        }
+        return {
+          state: base,
+          draftText: rawPrice,
+          errorCode: parsed.status === 'missing' ? 'empty'
+            : (parsed.reason === 'negative-not-allowed' || /[－−-]/.test(rawPrice) ? 'negative'
+              : (parsed.status === 'outOfRange' ? 'range' : 'invalid'))
+        };
+      }
+      return { state: base, draftText: formatInputPrice(base.price), errorCode: null };
     }
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return sanitizeState(JSON.parse(raw));
+    if (raw) {
+      const parsed = sanitizeState(JSON.parse(raw));
+      return { state: parsed, draftText: formatInputPrice(parsed.price), errorCode: null };
+    }
   } catch {}
-  return { ...DEFAULTS };
+  return { state: { ...DEFAULTS }, draftText: formatInputPrice(DEFAULTS.price), errorCode: null };
 }
 
 function buildShareURL() {
@@ -174,6 +205,7 @@ function buildSummaryText(result) {
   if (result.ftbSaving > 0) {
     lines.push(`First-Time Buyer saving: ${formatGBP(result.ftbSaving)}`);
   }
+  lines.push(`Rounding rule: ${result.meta.roundDownPound ? 'Rounded down to nearest £1' : 'Exact to the penny (£0.01)'}`);
   lines.push(`Breakdown link: ${buildShareURL()}`);
   lines.push('For local estimation only — not formal legal or tax advice.');
   return lines.join('\n');
@@ -262,10 +294,7 @@ function renderBreakdown(result) {
   }
 }
 
-function render() {
-  const result = window.UKStampDuty.calculateStampDuty(state);
-  window.__lastResult = result;
-
+function syncControls() {
   for (const btn of document.querySelectorAll('#nationGroup [data-nation]')) {
     btn.setAttribute('aria-checked', String(btn.dataset.nation === state.nation));
   }
@@ -273,7 +302,7 @@ function render() {
     btn.setAttribute('aria-checked', String(btn.dataset.buyer === state.buyerType));
   }
   for (const btn of document.querySelectorAll('.chip-btn[data-price]')) {
-    btn.classList.toggle('active', Number(btn.dataset.price) === state.price);
+    btn.classList.toggle('active', !activePriceError && Number(btn.dataset.price) === state.price);
   }
 
   el('ftbSub').textContent = state.nation === 'england'
@@ -298,23 +327,80 @@ function render() {
     ? messages.en.nonResHintEngland
     : messages.en.nonResHintExempt;
 
-  el('regimeNote').textContent = `${result.meta.authority} · ${result.meta.effectiveNote}`;
-  el('taxTypeLabel').textContent = `Estimated ${result.meta.taxName}`;
+  const meta = window.UKStampDuty.REGIME_META[state.nation];
+  el('regimeNote').textContent = `${meta.authority} · ${meta.effectiveNote}`;
+  el('taxTypeLabel').textContent = `Estimated ${meta.taxName}`;
+
+  if (lawReviewBanner) {
+    lawReviewBanner.hidden = !window.UKStampDuty.isLawReviewDue();
+  }
+}
+
+function renderRetracted(errorCode) {
+  window.__lastResult = null;
+  priceInput.setAttribute('aria-invalid', 'true');
+  if (priceBox) priceBox.classList.add('is-invalid');
+  if (priceErrorEl) {
+    priceErrorEl.textContent = priceErrorMessage(errorCode);
+    priceErrorEl.hidden = false;
+  }
+  el('totalTax').textContent = '—';
+  el('totalTax').classList.add('is-retracted');
+  el('effectiveRate').textContent = '—';
+  el('marginalRate').textContent = '—';
+  el('thirdMetricLabel').textContent = 'Total incl. tax';
+  el('thirdMetricValue').textContent = '—';
+  el('reliefBadge').hidden = true;
+  el('notices').replaceChildren();
+  const emptyRow = document.createElement('tr');
+  emptyRow.className = 'is-empty';
+  const emptyCell = document.createElement('td');
+  emptyCell.colSpan = 4;
+  emptyCell.textContent = 'Enter a valid property price to view the tax band breakdown.';
+  emptyRow.append(emptyCell);
+  el('breakdownBody').replaceChildren(emptyRow);
+  el('shareResult').disabled = true;
+  el('copySummary').disabled = true;
+}
+
+function render() {
+  syncControls();
+  if (activePriceError) {
+    renderRetracted(activePriceError);
+    return;
+  }
+
+  const result = window.UKStampDuty.evaluateStrictRaw(state);
+  if (!result.ok) {
+    activePriceError = classifyPriceError(result);
+    renderRetracted(activePriceError);
+    return;
+  }
+
+  window.__lastResult = result;
+  priceInput.removeAttribute('aria-invalid');
+  if (priceBox) priceBox.classList.remove('is-invalid');
+  if (priceErrorEl) {
+    priceErrorEl.textContent = '';
+    priceErrorEl.hidden = true;
+  }
+  el('totalTax').classList.remove('is-retracted');
   el('totalTax').textContent = formatGBP(result.totalTax);
   el('effectiveRate').textContent = `${result.effectiveRate.toFixed(2)}%`;
   el('marginalRate').textContent = formatRate(result.marginalRate / 100);
+  // Keep Total incl. tax always visible alongside the FTB saving badge.
+  el('thirdMetricLabel').textContent = 'Total incl. tax';
+  el('thirdMetricValue').textContent = formatGBP(result.totalCost);
 
   if (result.ftbSaving > 0) {
-    el('thirdMetricLabel').textContent = 'FTB saving';
-    el('thirdMetricValue').textContent = formatGBP(result.ftbSaving);
-    el('reliefBadge').textContent = `Saves ${formatGBP(result.ftbSaving)}`;
+    el('reliefBadge').textContent = `FTB saving: ${formatGBP(result.ftbSaving)}`;
     el('reliefBadge').hidden = false;
   } else {
-    el('thirdMetricLabel').textContent = 'Total incl. tax';
-    el('thirdMetricValue').textContent = formatGBP(result.totalCost);
     el('reliefBadge').hidden = true;
   }
 
+  el('shareResult').disabled = false;
+  el('copySummary').disabled = false;
   renderNotices(result);
   renderBreakdown(result);
 }
@@ -322,9 +408,10 @@ function render() {
 function applyState(next, options = {}) {
   state = sanitizeState(next);
   if (options.syncInput) {
+    activePriceError = null;
     priceInput.value = formatInputPrice(state.price);
   }
-  if (options.save !== false) saveState();
+  if (options.save !== false && !activePriceError) saveState();
   render();
 }
 
@@ -363,16 +450,27 @@ el('nonResidentToggle').onclick = () => {
 };
 
 el('clearPrice').onclick = () => {
-  applyState({ ...state, price: 0 }, { syncInput: true });
+  priceInput.value = '';
+  activePriceError = 'empty';
+  render();
   priceInput.focus();
 };
 
-priceInput.addEventListener('input', () => {
-  const parsed = parsePriceText(priceInput.value);
-  applyState({ ...state, price: parsed }, { syncInput: false });
-});
+function handlePriceEdit() {
+  const parsed = window.UKStampDuty.parsePriceStrict(priceInput.value);
+  if (!parsed.ok) {
+    activePriceError = classifyPriceError(parsed);
+    render();
+    return;
+  }
+  activePriceError = null;
+  applyState({ ...state, price: parsed.value }, { syncInput: false, save: true });
+}
 
+priceInput.addEventListener('input', handlePriceEdit);
+priceInput.addEventListener('change', handlePriceEdit);
 priceInput.addEventListener('blur', () => {
+  if (activePriceError) return; // Never silently rewrite an invalid or negative draft into a positive price.
   priceInput.value = formatInputPrice(state.price);
 });
 
@@ -400,13 +498,15 @@ async function copyText(text) {
 }
 
 el('copySummary').onclick = async () => {
-  const text = buildSummaryText(window.__lastResult || window.UKStampDuty.calculateStampDuty(state));
+  if (activePriceError || !window.__lastResult) return;
+  const text = buildSummaryText(window.__lastResult);
   const ok = await copyText(text);
   showToast(ok ? messages.en.copiedToast : messages.en.copyFallbackToast);
 };
 
 el('shareResult').onclick = async () => {
-  const result = window.__lastResult || window.UKStampDuty.calculateStampDuty(state);
+  if (activePriceError || !window.__lastResult) return;
+  const result = window.__lastResult;
   const text = buildSummaryText(result);
   const url = buildShareURL();
   if (typeof navigator.share === 'function') {
@@ -425,8 +525,28 @@ el('shareResult').onclick = async () => {
   showToast(ok ? messages.en.copiedToast : messages.en.copyFallbackToast);
 };
 
+const helpShareAppBtn = el('helpShareApp');
+if (helpShareAppBtn) {
+  helpShareAppBtn.onclick = async () => {
+    const appUrl = (location.protocol === 'http:' || location.protocol === 'https:')
+      ? (location.origin + location.pathname)
+      : 'https://peterkuo.github.io/uk-sdlt-calc/';
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: document.title || 'UK Stamp Duty', url: appUrl });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(appUrl);
+    showToast(ok ? messages.en.copiedToast : messages.en.copyFallbackToast);
+  };
+}
+
 el('resetBtn').onclick = () => {
   const prev = { ...state };
+  activePriceError = null;
   applyState({ ...DEFAULTS }, { syncInput: true });
   showToast(messages.en.resetToast, { durationMs: 4200, undoState: prev });
 };
@@ -436,6 +556,7 @@ el('help').onclick = () => dialog.showModal();
 el('recoverBtn').onclick = () => {
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
   if (errorBanner) errorBanner.hidden = true;
+  activePriceError = null;
   applyState({ ...DEFAULTS }, { syncInput: true, save: true });
 };
 
@@ -450,12 +571,15 @@ document.addEventListener('keydown', event => {
 });
 
 window.hasCustomCalculation = () =>
+  Boolean(activePriceError) ||
   state.nation !== DEFAULTS.nation ||
   state.price !== DEFAULTS.price ||
   state.buyerType !== DEFAULTS.buyerType ||
   state.nonUkResident !== DEFAULTS.nonUkResident;
 
 translateStatic();
-state = loadInitialState();
-priceInput.value = formatInputPrice(state.price);
+const boot = loadInitialState();
+state = boot.state;
+priceInput.value = boot.draftText;
+activePriceError = boot.errorCode;
 render();

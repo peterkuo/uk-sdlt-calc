@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "UK-SDLT-AMOUNT-001: Non-negative GBP up to £100,000,000.00 with UK comma grouping and strict rejection of negative/malformed entries",
+      "regional": true
+    },
+    "priceField": {
+      "kind": "field",
+      "basis": "UK-SDLT-FIELD-PRICE-001: Reject empty, negative, over-max or malformed GBP values and retract totalTaxPence",
+      "regional": true
+    },
+    "sdltFtbCliff500k": {
+      "kind": "boundary",
+      "basis": "UK-SDLT-FTB-CLIFF-500K: England & NI FTB relief lost above £500,000",
+      "regional": true
+    },
+    "surchargeThreshold40k": {
+      "kind": "boundary",
+      "basis": "UK-SDLT-SURCHARGE-40K: Additional property +5% surcharge starts at £40,000",
+      "regional": true
+    },
+    "walesPennyPrecision": {
+      "kind": "boundary",
+      "basis": "UK-LTT-PENNY-225K: Wales LTT keeps exact pence above £225,000",
+      "regional": true
+    }
+  }
+}

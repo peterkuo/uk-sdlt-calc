@@ -32,7 +32,7 @@ export function stripWhitelistedWebAppsLinks(html) {
       ''
     )
     .replace(
-      /<a id="directoryLink" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g,
+      /<a id="(?:directoryLink|moreApps)" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" data-text="otherApps">[^<]*<\/a>/g,
       ''
     );
 }

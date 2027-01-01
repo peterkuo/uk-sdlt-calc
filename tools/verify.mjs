@@ -10,7 +10,9 @@ import { validateDirectoryNames } from './directory-names.mjs';
 
 const require = createRequire(import.meta.url);
 const { messages, detectLanguage, matchLanguage } = require('../locales.js');
-const { calculateStampDuty } = require('../tax-engine.js');
+const { calculateStampDuty, parsePriceStrict, LAW_META, isLawReviewDue } = require('../tax-engine.js');
+const descriptor = require('../calc-descriptor.js');
+import { createCalculatorEngine } from './calculator-kit/runtime/engine.mjs';
 const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 
 test('England & NI SDLT calculations (from 1 Apr 2025)', () => {
@@ -117,7 +119,7 @@ test('one portable file with same version and full license', () => {
   const stripped = stripWhitelistedWebAppsLinks(html);
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=uk-sdlt-calc&amp;lang=en"/);
-  assert.match(html, /id="directoryLink" href="https:\/\/peterkuo\.github\.io\/webApps\/"/);
+  assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
   assert.match(read('index.html'), /href="\.\/offline\.html" download=/);
 });
@@ -435,4 +437,59 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
       new RegExp(`data-(?:nation|buyer|price)=`).test(html.match(new RegExp(`<${tag}[^>]*id="${escaped}"[^>]*>`))?.[0] || '');
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('calculator-kit descriptor parity, all independent Oracles, and float regressions', () => {
+  const descJson = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  assert.deepStrictEqual(descriptor, descJson);
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const engine = createCalculatorEngine(descriptor);
+  assert.ok(oracleDoc.cases.length >= 25);
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, { evaluationDate: '2025-04-01' });
+    assert.equal(res.actionsAllowed, true, oc.id);
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint' ? res.snapshot.outputs[k].toString() : res.snapshot.outputs[k];
+      assert.equal(got, exp, `${oc.id}.${k}`);
+    }
+    const viaAdapter = calculateStampDuty({
+      nation: oc.input.nation,
+      price: oc.input.price,
+      buyerType: oc.input.buyerType,
+      nonUkResident: oc.input.nonUkResident
+    });
+    assert.equal(viaAdapter.ok, true, `adapter ${oc.id}`);
+    if (oc.expected.totalTaxPence !== undefined) {
+      assert.equal(Math.round(viaAdapter.totalTax * 100), Number(oc.expected.totalTaxPence), `adapter totalTax ${oc.id}`);
+    }
+  }
+});
+
+test('strict price validation rejects negatives/malformed inputs and enforces LAW_META reviewDue', () => {
+  for (const bad of ['', '   ', '-350000', '\u2212350000', '-0.01', 'abc', '350000.123', '12,34', '100000000.01']) {
+    const p = parsePriceStrict(bad);
+    assert.equal(p.ok, false, `must reject ${JSON.stringify(bad)}`);
+    assert.equal(calculateStampDuty({ nation: 'england', price: bad, buyerType: 'ftb' }).ok, false);
+  }
+  assert.equal(parsePriceStrict('0').value, 0);
+  assert.equal(parsePriceStrict('350,000').value, 350000);
+  assert.equal(parsePriceStrict('225001.50').value, 225001.5);
+  assert.equal(LAW_META.region, 'GB');
+  assert.equal(LAW_META.reviewDue, '2027-04-01');
+  assert.equal(isLawReviewDue(new Date('2027-03-31T12:00:00Z')), false);
+  assert.equal(isLawReviewDue(new Date('2027-04-01T12:00:00Z')), true);
+});
+
+test('state storage key preserves schemaVersion 1 round-trip compatibility', () => {
+  const saved = { schemaVersion: 1, nation: 'scotland', price: 425000, buyerType: 'ftb', nonUkResident: false };
+  const raw = JSON.stringify(saved);
+  const parsed = JSON.parse(raw);
+  assert.equal(parsed.schemaVersion, 1);
+  assert.equal(parsePriceStrict(parsed.price).value, 425000);
+  const calcOut = calculateStampDuty(parsed);
+  assert.equal(calcOut.ok, true);
+  assert.equal(calcOut.ftbSaving, 600);
+  assert.equal(calcOut.totalTax, 15250);
+  assert.match(read('app.js'), /const STORAGE_KEY = 'uk-sdlt-calc\.state\.v1';/);
+  assert.match(read('app.js'), /#helpShareApp|el\('helpShareApp'\)/);
 });
